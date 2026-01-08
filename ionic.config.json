@@ -1,0 +1,7 @@
+{
+  "name": "eco-move-app",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}
