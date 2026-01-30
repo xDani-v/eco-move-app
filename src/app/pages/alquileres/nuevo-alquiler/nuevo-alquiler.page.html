@@ -1,0 +1,350 @@
+<!-- src/app/pages/alquileres/nuevo-alquiler/nuevo-alquiler.page.html -->
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/alquileres"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Nuevo Alquiler</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="resetFormulario()" fill="clear">
+        <ion-icon slot="icon-only" name="refresh"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <form [formGroup]="alquilerForm" (ngSubmit)="crearAlquiler()">
+    <ion-list lines="full">
+      <!-- Sección de Cliente -->
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title>👤 Seleccionar Cliente</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          <ion-item>
+            <ion-label position="stacked">Cliente *</ion-label>
+            <ion-select formControlName="cliente_id" (ionChange)="onClienteChange()" interface="action-sheet"
+              [disabled]="loadingClientes">
+              <ion-select-option *ngFor="let cliente of clientes" [value]="cliente.id">
+                {{ cliente.nombre }} {{ cliente.apellido }} ({{ cliente.dni }})
+                <span *ngIf="cliente.es_frecuente">⭐</span>
+              </ion-select-option>
+            </ion-select>
+            <ion-spinner slot="end" *ngIf="loadingClientes"></ion-spinner>
+            <ion-note slot="helper">
+              {{ clientes.length }} cliente(s) disponible(s)
+            </ion-note>
+          </ion-item>
+
+          <!-- Información del cliente seleccionado -->
+          <div *ngIf="clienteSeleccionado" class="info-card">
+            <ion-grid>
+              <ion-row>
+                <ion-col size="3" class="ion-text-center">
+                  <ion-avatar style="margin: 0 auto;">
+                    <img src="assets/avatar-placeholder.png" alt="Avatar">
+                  </ion-avatar>
+                </ion-col>
+                <ion-col size="9">
+                  <h3 style="margin-top: 0;">
+                    {{ clienteSeleccionado.nombre }} {{ clienteSeleccionado.apellido }}
+                    <ion-badge *ngIf="clienteSeleccionado.es_frecuente" color="warning">
+                      ⭐ Frecuente
+                    </ion-badge>
+                    <ion-badge *ngIf="!clienteSeleccionado.es_frecuente" color="medium">
+                      Regular
+                    </ion-badge>
+                  </h3>
+                  <p>📧 {{ clienteSeleccionado.email }}</p>
+                  <p>📱 {{ clienteSeleccionado.telefono }}</p>
+                  <p>🎂 {{ clienteSeleccionado.edad }} años</p>
+                  <p>📅 Registrado: {{ formatFecha(clienteSeleccionado.fecha_registro) }}</p>
+                </ion-col>
+              </ion-row>
+            </ion-grid>
+          </div>
+        </ion-card-content>
+      </ion-card>
+
+      <!-- Sección de Vehículo -->
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title>🚲 Seleccionar Vehículo</ion-card-title>
+          <ion-card-subtitle>
+            {{ getVehiculosDisponiblesCount() }} vehículo(s) disponible(s)
+            <ion-spinner *ngIf="loadingVehiculos" style="vertical-align: middle;"></ion-spinner>
+          </ion-card-subtitle>
+        </ion-card-header>
+        <ion-card-content>
+          <ion-item>
+            <ion-label position="stacked">Vehículo *</ion-label>
+            <ion-select formControlName="vehiculo_id" (ionChange)="onVehiculoChange()" interface="action-sheet"
+              [disabled]="loadingVehiculos || vehiculosFiltrados.length === 0">
+              <ion-select-option *ngFor="let vehiculo of vehiculosFiltrados" [value]="vehiculo.id">
+                <div style="display: flex; align-items: center;">
+                  <ion-icon [name]="getIconoVehiculo(vehiculo.codigo)"
+                    style="margin-right: 8px; color: var(--ion-color-primary);">
+                  </ion-icon>
+                  <div>
+                    <strong>{{ vehiculo.nombre }}</strong>
+                    <br>
+                    <small>Código: {{ vehiculo.codigo }} • $/ {{ vehiculo.tarifa_diaria }}/día</small>
+                  </div>
+                </div>
+              </ion-select-option>
+            </ion-select>
+            <ion-note slot="error" *ngIf="vehiculosFiltrados.length === 0 && clienteSeleccionado">
+              No hay vehículos disponibles para este cliente
+            </ion-note>
+          </ion-item>
+
+          <!-- Información del vehículo seleccionado -->
+          <div *ngIf="vehiculoSeleccionado" class="info-card">
+            <ion-grid>
+              <ion-row>
+                <ion-col size="3" class="ion-text-center">
+                  <div class="vehiculo-icon" [ngClass]="'codigo-' + vehiculoSeleccionado.codigo">
+                    <ion-icon [name]="getIconoVehiculo(vehiculoSeleccionado.codigo)" size="large"></ion-icon>
+                  </div>
+                </ion-col>
+                <ion-col size="9">
+                  <h3 style="margin-top: 0;">{{ vehiculoSeleccionado.nombre }}</h3>
+                  <p>💰 Tarifa diaria: <strong>$/ {{ vehiculoSeleccionado.tarifa_diaria | number:'1.2-2' }}</strong></p>
+                  <p>🎯 Edad mínima:
+                    <ion-badge *ngIf="vehiculoSeleccionado.edad_minima" color="primary">
+                      {{ vehiculoSeleccionado.edad_minima }}+ años
+                    </ion-badge>
+                    <ion-badge *ngIf="!vehiculoSeleccionado.edad_minima" color="success">
+                      Cualquier edad
+                    </ion-badge>
+                  </p>
+                  <p>📋 Código: {{ vehiculoSeleccionado.codigo }}</p>
+                  <p>🆔 ID: {{ vehiculoSeleccionado.id }}</p>
+                </ion-col>
+              </ion-row>
+            </ion-grid>
+          </div>
+        </ion-card-content>
+      </ion-card>
+
+      <!-- Sección de Fechas -->
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title>📅 Período de Alquiler</ion-card-title>
+          <ion-card-subtitle *ngIf="calcularDias() > 0">
+            {{ calcularDias() }} día(s) de alquiler
+          </ion-card-subtitle>
+        </ion-card-header>
+        <ion-card-content>
+          <ion-grid>
+            <ion-row>
+              <ion-col size="12" size-md="6">
+                <ion-item>
+                  <ion-label position="stacked">Fecha de Inicio *</ion-label>
+                  <ion-datetime formControlName="fecha_inicio" displayFormat="DD/MM/YYYY" [min]="minDate"
+                    (ionChange)="onFechaChange()"></ion-datetime>
+                </ion-item>
+              </ion-col>
+
+              <ion-col size="12" size-md="6">
+                <ion-item>
+                  <ion-label position="stacked">Fecha Tentativa de Devolución *</ion-label>
+                  <ion-datetime formControlName="fecha_tentativa_devolucion" displayFormat="DD/MM/YYYY"
+                    [min]="alquilerForm.get('fecha_inicio')?.value" (ionChange)="onFechaChange()"></ion-datetime>
+                </ion-item>
+              </ion-col>
+            </ion-row>
+
+            <!-- Información sobre fechas -->
+            <ion-row
+              *ngIf="alquilerForm.get('fecha_inicio')?.value && alquilerForm.get('fecha_tentativa_devolucion')?.value">
+              <ion-col>
+                <div class="periodo-info">
+                  <p><strong>Período:</strong>
+                    {{ formatFecha(alquilerForm.value.fecha_inicio) }}
+                    al
+                    {{ formatFecha(alquilerForm.value.fecha_tentativa_devolucion) }}
+                  </p>
+                  <p><strong>Total:</strong> {{ calcularDias() }} día(s)</p>
+
+                  <ion-note *ngIf="calcularDias() > 5" color="success">
+                    ✅ Aplica descuento por uso extendido (más de 5 días)
+                  </ion-note>
+                  <ion-note *ngIf="calcularDias() <= 0" color="danger">
+                    ❌ La fecha de devolución debe ser posterior al inicio
+                  </ion-note>
+                </div>
+              </ion-col>
+            </ion-row>
+          </ion-grid>
+        </ion-card-content>
+      </ion-card>
+
+      <!-- Resumen de Costo -->
+      <ion-card *ngIf="costoCalculado" class="costo-card">
+        <ion-card-header>
+          <ion-card-title>💰 Resumen del Costo</ion-card-title>
+          <ion-card-subtitle>Estimado basado en los datos ingresados</ion-card-subtitle>
+        </ion-card-header>
+        <ion-card-content>
+          <ion-grid>
+            <!-- Detalles del cálculo -->
+            <ion-row>
+              <ion-col size="6">
+                <p>Días de alquiler:</p>
+              </ion-col>
+              <ion-col size="6" class="ion-text-end">
+                <strong>{{ costoCalculado.dias }}</strong>
+              </ion-col>
+            </ion-row>
+
+            <ion-row>
+              <ion-col size="6">
+                <p>Tarifa diaria:</p>
+              </ion-col>
+              <ion-col size="6" class="ion-text-end">
+                $/ {{ vehiculoSeleccionado?.tarifa_diaria | number:'1.2-2' }}
+              </ion-col>
+            </ion-row>
+
+            <ion-row>
+              <ion-col>
+                <hr style="margin: 12px 0; border-top: 1px solid var(--ion-color-light);">
+              </ion-col>
+            </ion-row>
+
+            <ion-row>
+              <ion-col size="6">
+                <p><strong>Importe base:</strong></p>
+              </ion-col>
+              <ion-col size="6" class="ion-text-end">
+                <strong>$/ {{ costoCalculado.importe | number:'1.2-2' }}</strong>
+              </ion-col>
+            </ion-row>
+
+            <!-- Descuentos -->
+            <ion-row *ngIf="costoCalculado.descuentoUsoExtendido > 0">
+              <ion-col size="6">
+                <p style="color: var(--ion-color-success);">
+                  <ion-icon name="pricetag" size="small"></ion-icon>
+                  Desc. uso extendido (15%):
+                </p>
+              </ion-col>
+              <ion-col size="6" class="ion-text-end" style="color: var(--ion-color-success);">
+                -$/ {{ costoCalculado.descuentoUsoExtendido | number:'1.2-2' }}
+              </ion-col>
+            </ion-row>
+
+            <ion-row *ngIf="costoCalculado.descuentoClienteFrecuente > 0">
+              <ion-col size="6">
+                <p style="color: var(--ion-color-success);">
+                  <ion-icon name="star" size="small"></ion-icon>
+                  Desc. cliente frecuente (10%):
+                </p>
+              </ion-col>
+              <ion-col size="6" class="ion-text-end" style="color: var(--ion-color-success);">
+                -$/ {{ costoCalculado.descuentoClienteFrecuente | number:'1.2-2' }}
+              </ion-col>
+            </ion-row>
+
+            <!-- Depósito -->
+            <ion-row>
+              <ion-col size="6">
+                <p style="color: var(--ion-color-primary);">
+                  <ion-icon name="shield-checkmark" size="small"></ion-icon>
+                  Depósito (12%):
+                </p>
+              </ion-col>
+              <ion-col size="6" class="ion-text-end" style="color: var(--ion-color-primary);">
+                +$/ {{ costoCalculado.deposito | number:'1.2-2' }}
+              </ion-col>
+            </ion-row>
+
+            <ion-row>
+              <ion-col>
+                <hr style="margin: 12px 0; border-top: 2px solid var(--ion-color-primary);">
+              </ion-col>
+            </ion-row>
+
+            <!-- Total -->
+            <ion-row>
+              <ion-col size="6">
+                <h3 style="margin: 0;">TOTAL A PAGAR:</h3>
+              </ion-col>
+              <ion-col size="6" class="ion-text-end">
+                <h2 style="margin: 0; color: var(--ion-color-success);">
+                  $/ {{ costoCalculado.totalPagar | number:'1.2-2' }}
+                </h2>
+              </ion-col>
+            </ion-row>
+
+            <ion-row>
+              <ion-col>
+                <ion-note color="medium">
+                  * El cálculo final lo realizará el sistema al guardar
+                </ion-note>
+              </ion-col>
+            </ion-row>
+          </ion-grid>
+        </ion-card-content>
+      </ion-card>
+
+      <!-- Información Importante -->
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title>📋 Información Importante</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          <ion-list lines="none">
+            <ion-item>
+              <ion-icon slot="start" name="calendar" color="primary"></ion-icon>
+              <ion-label>
+                <h3>Período mínimo</h3>
+                <p>El alquiler mínimo es de 1 día</p>
+              </ion-label>
+            </ion-item>
+
+            <ion-item>
+              <ion-icon slot="start" name="pricetag" color="success"></ion-icon>
+              <ion-label>
+                <h3>Descuentos</h3>
+                <p>15% por alquiler de más de 5 días + 10% adicional para clientes frecuentes</p>
+              </ion-label>
+            </ion-item>
+
+            <ion-item>
+              <ion-icon slot="start" name="shield-checkmark" color="warning"></ion-icon>
+              <ion-label>
+                <h3>Depósito</h3>
+                <p>12% del importe. Se devuelve al finalizar el alquiler si no hay daños</p>
+              </ion-label>
+            </ion-item>
+
+            <ion-item>
+              <ion-icon slot="start" name="warning" color="danger"></ion-icon>
+              <ion-label>
+                <h3>Devolución tardía</h3>
+                <p>10% de la tarifa diaria por cada día extra después de la fecha tentativa</p>
+              </ion-label>
+            </ion-item>
+          </ion-list>
+        </ion-card-content>
+      </ion-card>
+    </ion-list>
+
+    <!-- Botón de Crear Alquiler -->
+    <div style="padding: 16px;">
+      <ion-button expand="block" color="success" type="submit"
+        [disabled]="!alquilerForm.valid || !clienteSeleccionado || !vehiculoSeleccionado" size="large">
+        <ion-icon slot="start" name="checkmark-circle"></ion-icon>
+        Crear Alquiler
+      </ion-button>
+
+      <ion-button expand="block" color="medium" fill="outline" routerLink="/alquileres" style="margin-top: 12px;">
+        <ion-icon slot="start" name="list"></ion-icon>
+        Ver Todos los Alquileres
+      </ion-button>
+    </div>
+  </form>
+</ion-content>

@@ -1,0 +1,106 @@
+<!-- src/app/pages/vehiculos/form-vehiculo/form-vehiculo.page.html -->
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/vehiculos"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ isEdit ? 'Editar Vehículo' : 'Nuevo Vehículo' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <form [formGroup]="vehiculoForm" (ngSubmit)="guardarVehiculo()">
+    <ion-list lines="full">
+      <!-- ID del Vehículo -->
+      <ion-item>
+        <ion-label position="stacked">ID *</ion-label>
+        <ion-input formControlName="id" type="text" placeholder="Ej: V005" [readonly]="isEdit"></ion-input>
+        <ion-note slot="error" *ngIf="vehiculoForm.get('id')?.errors?.['pattern']">
+          Formato: V seguido de 3 números (Ej: V005)
+        </ion-note>
+      </ion-item>
+
+      <!-- Código del Tipo -->
+      <ion-item>
+        <ion-label position="stacked">Tipo de Vehículo *</ion-label>
+        <ion-select formControlName="codigo" interface="action-sheet" (ionChange)="onCodigoChange()">
+          <ion-select-option *ngFor="let tipo of codigosVehiculos" [value]="tipo.value">
+            {{ tipo.label }}
+          </ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <!-- Nombre -->
+      <ion-item>
+        <ion-label position="stacked">Nombre *</ion-label>
+        <ion-input formControlName="nombre" type="text" placeholder="Ej: Scooter Eléctrico Premium"></ion-input>
+      </ion-item>
+
+      <!-- Tarifa Diaria -->
+      <ion-item>
+        <ion-label position="stacked">Tarifa Diaria (S/) *</ion-label>
+        <ion-input formControlName="tarifa_diaria" type="number" min="0" step="0.01"></ion-input>
+        <ion-note slot="end">por día</ion-note>
+      </ion-item>
+
+      <!-- Edad Mínima -->
+      <ion-item>
+        <ion-label position="stacked">Edad Mínima (opcional)</ion-label>
+        <ion-input formControlName="edad_minima" type="number" min="0" max="100"
+          placeholder="Dejar vacío para cualquier edad"></ion-input>
+        <ion-note slot="end" *ngIf="vehiculoForm.get('edad_minima')?.value">
+          años
+        </ion-note>
+      </ion-item>
+
+      <!-- Estado -->
+      <ion-item>
+        <ion-label position="stacked">Estado *</ion-label>
+        <ion-select formControlName="estado" interface="action-sheet"
+          [disabled]="vehiculoForm.get('estado')?.value === 'ALQUILADO'">
+          <ion-select-option *ngFor="let estado of estadosVehiculos" [value]="estado.value">
+            {{ estado.label }}
+          </ion-select-option>
+        </ion-select>
+      </ion-item>
+    </ion-list>
+
+    <!-- Información adicional -->
+    <ion-card *ngIf="vehiculoForm.get('codigo')?.value">
+      <ion-card-header>
+        <ion-card-title>Información del Tipo</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <p *ngIf="vehiculoForm.get('codigo')?.value === 'V01'">
+          <strong>Scooter Eléctrico:</strong> Requiere 18+ años, tarifa estándar S/25 por día
+        </p>
+        <p *ngIf="vehiculoForm.get('codigo')?.value === 'V02'">
+          <strong>Bicicleta Eléctrica:</strong> Cualquier edad, tarifa S/35 por día
+        </p>
+        <p *ngIf="vehiculoForm.get('codigo')?.value === 'V03'">
+          <strong>Monopatín Eléctrico:</strong> Cualquier edad, tarifa S/20 por día
+        </p>
+        <p *ngIf="vehiculoForm.get('codigo')?.value === 'V04'">
+          <strong>Moto Eléctrica:</strong> Requiere 18+ años, tarifa S/30 por día
+        </p>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Botones -->
+    <ion-grid>
+      <ion-row>
+        <ion-col>
+          <ion-button expand="block" color="primary" type="submit" [disabled]="vehiculoForm.invalid || loading">
+            <ion-icon slot="start" name="checkmark-circle"></ion-icon>
+            {{ isEdit ? 'Actualizar' : 'Guardar' }}
+          </ion-button>
+        </ion-col>
+        <ion-col *ngIf="isEdit">
+          <ion-button expand="block" color="medium" routerLink="/vehiculos">
+            Cancelar
+          </ion-button>
+        </ion-col>
+      </ion-row>
+    </ion-grid>
+  </form>
+</ion-content>

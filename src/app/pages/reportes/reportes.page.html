@@ -1,0 +1,456 @@
+<!-- src/app/pages/reportes/reportes.page.html -->
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/home"></ion-back-button>
+    </ion-buttons>
+    <ion-title>📊 Reportes</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="cargarReportes()" [disabled]="loading">
+        <ion-icon slot="icon-only" name="refresh" *ngIf="!loading"></ion-icon>
+        <ion-spinner slot="icon-only" *ngIf="loading"></ion-spinner>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+
+  <ion-toolbar>
+    <ion-segment [(ngModel)]="segmentoActivo" scrollable="true">
+      <ion-segment-button value="clientesMultiples">
+        <ion-label>👥 Clientes</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="vehiculosPopulares">
+        <ion-label>🚲 Vehículos</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="descuentos">
+        <ion-label>🏷️ Descuentos</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="totalRecaudado">
+        <ion-label>💰 Total</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="clientesMultas">
+        <ion-label>⚠️ Multas</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="doRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="loading-center">
+    <ion-spinner name="crescent" color="primary"></ion-spinner>
+    <p>Cargando reportes...</p>
+  </div>
+
+  <!-- Estadísticas Rápidas -->
+  <div *ngIf="!loading" class="estadisticas-rapidas">
+    <ion-grid>
+      <ion-row>
+        <ion-col size="6" size-md="3">
+          <ion-card class="stat-card">
+            <ion-card-content>
+              <div class="stat-icon color-primary">
+                <ion-icon name="people"></ion-icon>
+              </div>
+              <div class="stat-content">
+                <h2>{{ estadisticas.clientesActivos }}</h2>
+                <p>Clientes Activos</p>
+              </div>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+
+        <ion-col size="6" size-md="3">
+          <ion-card class="stat-card">
+            <ion-card-content>
+              <div class="stat-icon color-success">
+                <ion-icon name="bicycle"></ion-icon>
+              </div>
+              <div class="stat-content">
+                <h2>{{ estadisticas.vehiculosTotales }}</h2>
+                <p>Vehículos</p>
+              </div>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+
+        <ion-col size="6" size-md="3">
+          <ion-card class="stat-card">
+            <ion-card-content>
+              <div class="stat-icon color-warning">
+                <ion-icon name="calendar"></ion-icon>
+              </div>
+              <div class="stat-content">
+                <h2>{{ estadisticas.totalAlquileres }}</h2>
+                <p>Total Alquileres</p>
+              </div>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+
+        <ion-col size="6" size-md="3">
+          <ion-card class="stat-card">
+            <ion-card-content>
+              <div class="stat-icon color-danger">
+                <ion-icon name="cash"></ion-icon>
+              </div>
+              <div class="stat-content">
+                <h2>$/ {{ estadisticas.recaudacionHoy | number:'1.2-2' }}</h2>
+                <p>Recaudación Hoy</p>
+              </div>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+      </ion-row>
+    </ion-grid>
+  </div>
+
+  <!-- Reporte 1: Clientes que alquilaron más de un vehículo -->
+  <div *ngIf="!loading && segmentoActivo === 'clientesMultiples'">
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>
+          <ion-icon name="people" color="primary"></ion-icon>
+          Clientes con Múltiples Alquileres
+        </ion-card-title>
+        <ion-card-subtitle>
+          Clientes que han alquilado más de un vehículo ({{ reporte1.length }} clientes)
+        </ion-card-subtitle>
+      </ion-card-header>
+
+      <ion-card-content>
+        <div *ngIf="reporte1.length === 0" class="sin-datos">
+          <ion-icon name="alert-circle" color="medium"></ion-icon>
+          <p>No hay clientes con múltiples alquileres</p>
+        </div>
+
+        <ion-list lines="full" *ngIf="reporte1.length > 0">
+          <ion-item *ngFor="let cliente of reporte1" button (click)="mostrarDetalleReporte1(cliente)">
+            <ion-avatar slot="start">
+              <div class="avatar-estado" [ngClass]="cliente.es_frecuente ? 'avatar-frecuente' : 'avatar-regular'">
+                <ion-icon [name]="cliente.es_frecuente ? 'star' : 'person'"></ion-icon>
+              </div>
+            </ion-avatar>
+
+            <ion-label>
+              <h2>{{ cliente.nombre_completo }}</h2>
+              <p>DNI: {{ cliente.dni }}</p>
+              <p>Cliente desde: {{ formatFecha(cliente.fecha_registro) }}</p>
+              <ion-badge *ngIf="cliente.es_frecuente" color="warning">
+                ⭐ Cliente Frecuente
+              </ion-badge>
+            </ion-label>
+
+            <ion-note slot="end">
+              <div class="total-alquileres">
+                <strong>{{ cliente.total_alquileres }}</strong>
+                <small>alquileres</small>
+              </div>
+            </ion-note>
+          </ion-item>
+        </ion-list>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card *ngIf="reporte1.length > 0">
+      <ion-card-content>
+        <h3>Resumen Estadístico</h3>
+        <p>Promedio de alquileres por cliente: <strong>{{ (estadisticas.totalAlquileres / reporte1.length)
+            }}</strong></p>
+        <p>Clientes frecuentes: <strong>{{ getClientesFrecuentes() }}</strong></p>
+      </ion-card-content>
+    </ion-card>
+  </div>
+
+  <!-- Reporte 2: Vehículos más alquilados -->
+  <div *ngIf="!loading && segmentoActivo === 'vehiculosPopulares'">
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>
+          <ion-icon name="bicycle" color="success"></ion-icon>
+          Vehículos Más Alquilados
+        </ion-card-title>
+        <ion-card-subtitle>
+          Vehículos con más alquileres y mayor recaudación ({{ reporte2.length }} vehículos)
+        </ion-card-subtitle>
+      </ion-card-header>
+
+      <ion-card-content>
+        <div *ngIf="reporte2.length === 0" class="sin-datos">
+          <ion-icon name="alert-circle" color="medium"></ion-icon>
+          <p>No hay datos de vehículos alquilados</p>
+        </div>
+
+        <ion-list lines="full" *ngIf="reporte2.length > 0">
+          <ion-item *ngFor="let vehiculo of reporte2; let i = index" button (click)="mostrarDetalleReporte2(vehiculo)">
+            <ion-avatar slot="start">
+              <div class="avatar-estado" [ngClass]="'avatar-vehiculo-' + (i + 1)">
+                <strong>{{ i + 1 }}</strong>
+              </div>
+            </ion-avatar>
+
+            <ion-label>
+              <h2>{{ vehiculo.nombre }}</h2>
+              <p>Código: {{ vehiculo.codigo || 'N/A' }}</p>
+              <p>Estado:
+                <ion-badge [color]="getColorEstado(vehiculo.estado)">
+                  {{ vehiculo.estado || 'Desconocido' }}
+                </ion-badge>
+              </p>
+            </ion-label>
+
+            <ion-note slot="end">
+              <div class="vehiculo-stats">
+                <div class="stat-item">
+                  <small>Alquilado</small>
+                  <strong>{{ vehiculo.veces_alquilado }} veces</strong>
+                </div>
+                <div class="stat-item">
+                  <small>Recaudado</small>
+                  <strong style="color: var(--ion-color-success);">
+                    {{ formatMoneda(vehiculo.total_recaudado) }}
+                  </strong>
+                </div>
+              </div>
+            </ion-note>
+          </ion-item>
+        </ion-list>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card *ngIf="reporte2.length > 0">
+      <ion-card-content>
+        <h3>Análisis de Popularidad</h3>
+        <p>Vehículo más alquilado: <strong>{{ reporte2[0]?.nombre }}</strong> ({{ reporte2[0]?.veces_alquilado }} veces)
+        </p>
+        <p>Mayor recaudación: <strong>{{ reporte2[0]?.nombre }}</strong> ({{ formatMoneda(reporte2[0]?.total_recaudado)
+          }})</p>
+      </ion-card-content>
+    </ion-card>
+  </div>
+
+  <!-- Reporte 3: Alquileres con descuento de cliente frecuente y uso extendido -->
+  <div *ngIf="!loading && segmentoActivo === 'descuentos'">
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>
+          <ion-icon name="pricetag" color="warning"></ion-icon>
+          Alquileres con Descuentos
+        </ion-card-title>
+        <ion-card-subtitle>
+          Alquileres que aplicaron descuento por cliente frecuente y uso extendido ({{ reporte3.length }} alquileres)
+        </ion-card-subtitle>
+      </ion-card-header>
+
+      <ion-card-content>
+        <div *ngIf="reporte3.length === 0" class="sin-datos">
+          <ion-icon name="alert-circle" color="medium"></ion-icon>
+          <p>No hay alquileres con ambos descuentos aplicados</p>
+        </div>
+
+        <ion-list lines="full" *ngIf="reporte3.length > 0">
+          <ion-item *ngFor="let alquiler of reporte3" button (click)="mostrarDetalleReporte3(alquiler)">
+            <ion-avatar slot="start">
+              <div class="avatar-estado avatar-descuento">
+                <ion-icon name="pricetag"></ion-icon>
+              </div>
+            </ion-avatar>
+
+            <ion-label>
+              <h2>{{ alquiler.cliente }}</h2>
+              <p>{{ alquiler.vehiculo }} • {{ alquiler.dias }} días</p>
+              <p>Fecha: {{ formatFecha(alquiler.fecha_inicio) }}</p>
+            </ion-label>
+
+            <ion-note slot="end">
+              <div class="descuento-stats">
+                <div class="stat-item">
+                  <small>Descuento Total</small>
+                  <strong style="color: var(--ion-color-success);">
+                    {{ formatMonedaSuma(alquiler.descuento_uso_extendido, alquiler.descuento_cliente_frecuente)
+                    }}
+
+                  </strong>
+                </div>
+                <div class="stat-item">
+                  <small>Total Pagado</small>
+                  <strong>{{ formatMoneda(alquiler.total_pagar) }}</strong>
+                </div>
+              </div>
+            </ion-note>
+          </ion-item>
+        </ion-list>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card *ngIf="reporte3.length > 0">
+      <ion-card-content>
+        <h3>Resumen de Descuentos</h3>
+        <p>Total descuentos aplicados: <strong>{{ formatMoneda(getTotalDescuentosReporte3()) }}</strong></p>
+        <p>Promedio de descuento por alquiler: <strong>{{ formatMoneda(getPromedioDescuentoReporte3()) }}</strong></p>
+
+      </ion-card-content>
+    </ion-card>
+  </div>
+
+  <!-- Reporte 4: Total recaudado por ECO-MOVE -->
+  <div *ngIf="!loading && segmentoActivo === 'totalRecaudado'">
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>
+          <ion-icon name="cash" color="success"></ion-icon>
+          Total Recaudado por ECO-MOVE
+        </ion-card-title>
+        <ion-card-subtitle>
+          Resumen financiero completo (importe neto + depósitos + multas)
+        </ion-card-subtitle>
+      </ion-card-header>
+
+      <ion-card-content>
+        <div *ngIf="!reporte4" class="sin-datos">
+          <ion-icon name="alert-circle" color="medium"></ion-icon>
+          <p>No hay datos de recaudación</p>
+        </div>
+
+        <div *ngIf="reporte4" class="total-recaudado-container">
+          <!-- Totales Principales -->
+          <div class="total-item">
+            <h3>💰 Importe Neto</h3>
+            <h2>{{ formatMoneda(reporte4.importe_neto) }}</h2>
+            <p>Total por alquileres (sin depósitos)</p>
+          </div>
+
+          <div class="total-item">
+            <h3>🏦 Depósitos</h3>
+            <h2 style="color: var(--ion-color-primary);">
+              {{ formatMoneda(reporte4.total_depositos) }}
+            </h2>
+            <p>Depósitos recibidos (12% del importe)</p>
+          </div>
+
+          <div class="total-item">
+            <h3>⚠️ Multas</h3>
+            <h2 style="color: var(--ion-color-warning);">
+              {{ formatMoneda(reporte4.total_multas) }}
+            </h2>
+            <p>Multas por retrasos en devoluciones</p>
+          </div>
+
+          <div class="total-item total-final">
+            <h3>📈 TOTAL GENERAL</h3>
+            <h1 style="color: var(--ion-color-success);">
+              {{ formatMoneda(reporte4.total_recaudado) }}
+            </h1>
+            <p>Importe Neto + Depósitos + Multas</p>
+          </div>
+
+          <!-- Desglose adicional -->
+          <ion-grid>
+            <ion-row>
+              <ion-col size="6">
+                <div class="desglose-item">
+                  <p>Depósitos devueltos</p>
+                  <strong>{{ formatMoneda(reporte4.total_depositos - (reporte4.depositos_retenidos || 0)) }}</strong>
+                </div>
+              </ion-col>
+              <ion-col size="6">
+                <div class="desglose-item">
+                  <p>Depósitos retenidos</p>
+                  <strong style="color: var(--ion-color-warning);">
+                    {{ formatMoneda(reporte4.depositos_retenidos || 0) }}
+                  </strong>
+                </div>
+              </ion-col>
+            </ion-row>
+
+            <ion-row>
+              <ion-col>
+                <div class="desglose-item">
+                  <p>Ganancia neta estimada</p>
+                  <h3 style="color: var(--ion-color-success);">
+                    {{ formatMoneda(reporte4.importe_neto + (reporte4.depositos_retenidos || 0) + (reporte4.total_multas
+                    || 0))
+                    }}
+                  </h3>
+                </div>
+              </ion-col>
+            </ion-row>
+          </ion-grid>
+        </div>
+      </ion-card-content>
+    </ion-card>
+  </div>
+
+  <!-- Reporte 5: Clientes que devolvieron tarde y pagaron multa mayor al depósito -->
+  <div *ngIf="!loading && segmentoActivo === 'clientesMultas'">
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>
+          <ion-icon name="warning" color="danger"></ion-icon>
+          Clientes con Multa Mayor al Depósito
+        </ion-card-title>
+        <ion-card-subtitle>
+          Clientes que pagaron multa superior a su depósito ({{ reporte5.length }} casos)
+        </ion-card-subtitle>
+      </ion-card-header>
+
+      <ion-card-content>
+        <div *ngIf="reporte5.length === 0" class="sin-datos">
+          <ion-icon name="checkmark-circle" color="success"></ion-icon>
+          <p>¡Excelente! No hay clientes con multas mayores al depósito</p>
+        </div>
+
+        <ion-list lines="full" *ngIf="reporte5.length > 0">
+          <ion-item *ngFor="let cliente of reporte5" button (click)="mostrarDetalleReporte5(cliente)">
+            <ion-avatar slot="start">
+              <div class="avatar-estado avatar-multa">
+                <ion-icon name="warning"></ion-icon>
+              </div>
+            </ion-avatar>
+
+            <ion-label>
+              <h2>{{ cliente.cliente }}</h2>
+              <p>Alquiler: {{ cliente.codigo_alquiler }}</p>
+              <p>Días de mora: {{ cliente.dias_mora }}</p>
+              <p>Fecha: {{ formatFecha(cliente.fecha_devolucion || cliente.fecha_registro) }}</p>
+            </ion-label>
+
+            <ion-note slot="end">
+              <div class="multa-stats">
+                <div class="stat-item">
+                  <small>Multa</small>
+                  <strong style="color: var(--ion-color-warning);">
+                    {{ formatMoneda(cliente.multa_retraso) }}
+                  </strong>
+                </div>
+                <div class="stat-item">
+                  <small>Depósito</small>
+                  <strong>{{ formatMoneda(cliente.deposito) }}</strong>
+                </div>
+                <div class="stat-item">
+                  <small>Excedente</small>
+                  <strong style="color: var(--ion-color-danger);">
+                    {{ formatMoneda(cliente.excedente_pagado || (cliente.multa_retraso - cliente.deposito)) }}
+                  </strong>
+                </div>
+              </div>
+            </ion-note>
+          </ion-item>
+        </ion-list>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card *ngIf="reporte5.length > 0">
+      <ion-card-content>
+        <h3>Resumen de Multas</h3>
+        <p>Total multas excedentes: <strong style="color: var(--ion-color-danger);">{{
+            formatMoneda(getTotalMultasExcedentes()) }}</strong></p>
+        <p>Promedio días de mora: <strong>{{ getPromedioMora() }} días</strong></p>
+        <p>Cliente con mayor excedente: <strong>{{ getClienteMayorExcedente() }}</strong></p>
+      </ion-card-content>
+    </ion-card>
+  </div>
+</ion-content>

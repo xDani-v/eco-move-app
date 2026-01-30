@@ -1,20 +1,118 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
+<!-- src/app/page$/home/home.page.html -->
+<ion-header>
+  <ion-toolbar color="primary">
     <ion-title>
-      Blank
+      ECO-MOVE S.A.
     </ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="cargarEstadisticas()">
+        <ion-icon slot="icon-only" name="refresh"></ion-icon>
+      </ion-button>
+    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
 <ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">Blank</ion-title>
-    </ion-toolbar>
-  </ion-header>
+  <ion-refresher slot="fixed" (ionRefresh)="doRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
 
-  <div id="container">
-    <strong>Ready to create an app?</strong>
-    <p>Start with Ionic <a target="_blank" rel="noopener noreferrer" href="https://ionicframework.com/docs/components">UI Components</a></p>
+  <div class="dashboard">
+    <!-- Estadísticas -->
+    <ion-grid>
+      <ion-row>
+        <ion-col size="6" size-md="3" *ngFor="let stat of [
+          { title: 'Clientes', value: estadisticas.totalClientes, icon: 'people', color: 'primary' },
+          { title: 'Vehículos', value: estadisticas.totalVehiculos, icon: 'bicycle', color: 'success' },
+          { title: 'Disponibles', value: estadisticas.vehiculosDisponibles, icon: 'checkmark-circle', color: 'success' },
+          { title: 'Alquileres Activos', value: estadisticas.alquileresActivos, icon: 'calendar', color: 'warning' }
+        ]">
+          <ion-card>
+            <ion-card-content class="stat-card">
+              <div class="stat-icon" [ngClass]="'color-' + stat.color">
+                <ion-icon [name]="stat.icon"></ion-icon>
+              </div>
+              <div class="stat-content">
+                <h2>{{ stat.value }}</h2>
+                <p>{{ stat.title }}</p>
+              </div>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+      </ion-row>
+    </ion-grid>
+
+    <!-- Total Recaudado -->
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>Total Recaudado</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <h1 class="total-recaudado">$/ {{ estadisticas.totalRecaudado | number:'1.2-2' }}</h1>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Acciones Rápidas -->
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>Acciones Rápidas</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-grid>
+          <ion-row>
+            <ion-col size="6" size-md="3">
+              <ion-button expand="block" color="primary" routerLink="/clientes">
+                <ion-icon slot="start" name="person-add"></ion-icon>
+                Nuevo Cliente
+              </ion-button>
+            </ion-col>
+            <ion-col size="6" size-md="3">
+              <ion-button expand="block" color="success" routerLink="/alquilere$/nuevo">
+                <ion-icon slot="start" name="add-circle"></ion-icon>
+                Nuevo Alquiler
+              </ion-button>
+            </ion-col>
+            <ion-col size="6" size-md="3">
+              <ion-button expand="block" color="warning" routerLink="/devoluciones">
+                <ion-icon slot="start" name="return-down-back"></ion-icon>
+                Devolución
+              </ion-button>
+            </ion-col>
+            <ion-col size="6" size-md="3">
+              <ion-button expand="block" color="tertiary" routerLink="/reportes">
+                <ion-icon slot="start" name="stats-chart"></ion-icon>
+                Reportes
+              </ion-button>
+            </ion-col>
+          </ion-row>
+        </ion-grid>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Alquileres Activos -->
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>Alquileres Activos</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-list lines="full">
+          <ion-item *ngFor="let alquiler of alquileresActivos" routerLink="/alquilere$/{{alquiler.id}}">
+            <ion-label>
+              <h2>{{ alquiler.cliente_nombre }}</h2>
+              <p>{{ alquiler.vehiculo_nombre }}</p>
+              <p>Vence: {{ alquiler.fecha_tentativa_devolucion | date:'shortDate' }}</p>
+            </ion-label>
+            <ion-note slot="end" color="primary">
+              $/ {{ alquiler.total_pagar | number:'1.2-2' }}
+            </ion-note>
+          </ion-item>
+          <ion-item *ngIf="estadisticas.alquileresActivos === 0">
+            <ion-label class="ion-text-center">
+              <p>No hay alquileres activos</p>
+            </ion-label>
+          </ion-item>
+        </ion-list>
+      </ion-card-content>
+    </ion-card>
   </div>
 </ion-content>

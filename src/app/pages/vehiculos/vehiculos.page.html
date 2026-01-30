@@ -1,0 +1,102 @@
+<!-- src/app/pages/vehiculos/vehiculos.page.html -->
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/home"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Vehículos</ion-title>
+    <ion-buttons slot="end">
+      <ion-button routerLink="/vehiculos/nuevo">
+        <ion-icon slot="icon-only" name="add"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+
+  <ion-toolbar>
+    <ion-searchbar placeholder="Buscar vehículo..." (ionInput)="filtrarVehiculos($event)"
+      debounce="300"></ion-searchbar>
+  </ion-toolbar>
+
+  <ion-toolbar>
+    <ion-segment [(ngModel)]="filtroEstado" (ionChange)="cambiarFiltroEstado($event)">
+      <ion-segment-button value="todos">
+        <ion-label>Todos</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="disponible">
+        <ion-label>Disponibles</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="alquilado">
+        <ion-label>Alquilados</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="mantenimiento">
+        <ion-label>Mantenimiento</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="doRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading-center">
+    <ion-spinner name="crescent"></ion-spinner>
+    <p>Cargando vehículos...</p>
+  </div>
+
+  <!-- Lista de Vehículos -->
+  <ion-list lines="full" *ngIf="!loading">
+    <ion-item-sliding *ngFor="let vehiculo of vehiculosFiltrados">
+      <ion-item button [routerLink]="['/vehiculos/editar', vehiculo.id]">
+        <ion-avatar slot="start">
+          <div class="avatar-estado" [ngClass]="'estado-' + vehiculo.estado.toLowerCase()">
+            <ion-icon [name]="getIconoTipo(vehiculo.codigo)"></ion-icon>
+          </div>
+        </ion-avatar>
+        <ion-label>
+          <h2>{{ vehiculo.nombre }}</h2>
+          <p>Código: {{ vehiculo.codigo }} • ID: {{ vehiculo.id }}</p>
+          <p>Tarifa: $/ {{ vehiculo.tarifa_diaria }} por día</p>
+          <p>Edad mínima: {{ vehiculo.edad_minima ? vehiculo.edad_minima + ' años' : 'Cualquier edad' }}</p>
+        </ion-label>
+        <ion-badge slot="end" [color]="getColorEstado(vehiculo.estado)">
+          {{ getTextoEstado(vehiculo.estado) }}
+        </ion-badge>
+      </ion-item>
+
+      <ion-item-options side="end">
+        <ion-item-option color="success" *ngIf="vehiculo.estado !== 'DISPONIBLE'"
+          (click)="cambiarEstado(vehiculo, 'DISPONIBLE')">
+          <ion-icon slot="icon-only" name="checkmark-circle"></ion-icon>
+        </ion-item-option>
+
+        <ion-item-option color="warning" *ngIf="vehiculo.estado !== 'ALQUILADO'"
+          (click)="cambiarEstado(vehiculo, 'ALQUILADO')">
+          <ion-icon slot="icon-only" name="car"></ion-icon>
+        </ion-item-option>
+
+        <ion-item-option color="danger" *ngIf="vehiculo.estado !== 'MANTENIMIENTO'"
+          (click)="cambiarEstado(vehiculo, 'MANTENIMIENTO')">
+          <ion-icon slot="icon-only" name="construct"></ion-icon>
+        </ion-item-option>
+
+        <ion-item-option color="danger" *ngIf="vehiculo.estado !== 'ALQUILADO'" (click)="eliminarVehiculo(vehiculo)">
+          <ion-icon slot="icon-only" name="trash"></ion-icon>
+        </ion-item-option>
+      </ion-item-options>
+    </ion-item-sliding>
+
+    <!-- Sin resultados -->
+    <ion-item *ngIf="vehiculosFiltrados.length === 0 && !loading">
+      <ion-label class="ion-text-center">
+        <p *ngIf="searchTerm || filtroEstado !== 'todos'">No se encontraron vehículos</p>
+        <p *ngIf="!searchTerm && filtroEstado === 'todos'">No hay vehículos registrados</p>
+        <ion-button fill="clear" routerLink="/vehiculos/nuevo">
+          Agregar Primer Vehículo
+        </ion-button>
+      </ion-label>
+    </ion-item>
+  </ion-list>
+</ion-content>

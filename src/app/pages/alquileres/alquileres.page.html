@@ -1,0 +1,90 @@
+<!-- src/app/pages/alquileres/alquileres.page.html -->
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/home"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Alquileres</ion-title>
+    <ion-buttons slot="end">
+      <ion-button routerLink="/alquileres/nuevo">
+        <ion-icon slot="icon-only" name="add"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+
+  <ion-toolbar>
+    <ion-searchbar placeholder="Buscar alquiler..." (ionInput)="filtrarAlquileres($event)"
+      debounce="300"></ion-searchbar>
+  </ion-toolbar>
+
+  <ion-toolbar>
+    <ion-segment [(ngModel)]="filtroEstado" (ionChange)="cambiarFiltroEstado($event)">
+      <ion-segment-button value="todos">
+        <ion-label>Todos</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="activo">
+        <ion-label>Activos</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="devuelto">
+        <ion-label>Devueltos</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="doRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading-center">
+    <ion-spinner name="crescent"></ion-spinner>
+    <p>Cargando alquileres...</p>
+  </div>
+
+  <!-- Lista de Alquileres -->
+  <ion-list lines="full" *ngIf="!loading">
+    <ion-item *ngFor="let alquiler of alquileresFiltrados" button (click)="mostrarDetalleAlquiler(alquiler)">
+      <ion-avatar slot="start">
+        <div class="avatar-estado" [ngClass]="'estado-' + alquiler.estado.toLowerCase()">
+          <ion-icon [name]="alquiler.estado === 'ACTIVO' ? 'timer' : 'checkmark-circle'"></ion-icon>
+        </div>
+      </ion-avatar>
+      <ion-label>
+        <h2>{{ alquiler.cliente_nombre }}</h2>
+        <p>{{ alquiler.vehiculo_nombre }}</p>
+        <p>Inicio: {{ formatFecha(alquiler.fecha_inicio) }}</p>
+        <p *ngIf="alquiler.estado === 'ACTIVO'">
+          <ion-badge color="warning" *ngIf="calcularDiasRestantes(alquiler.fecha_tentativa_devolucion) > 0">
+            Vence en {{ calcularDiasRestantes(alquiler.fecha_tentativa_devolucion) }} días
+          </ion-badge>
+          <ion-badge color="danger" *ngIf="calcularDiasRestantes(alquiler.fecha_tentativa_devolucion) <= 0">
+            Vencido hace {{ -calcularDiasRestantes(alquiler.fecha_tentativa_devolucion) }} días
+          </ion-badge>
+        </p>
+        <p *ngIf="alquiler.estado === 'DEVUELTO'">
+          Devuelto: {{ formatFecha(alquiler.fecha_real_devolucion) }}
+        </p>
+      </ion-label>
+      <ion-note slot="end">
+        <strong>$/ {{ alquiler.total_pagar | number:'1.2-2' }}</strong>
+        <br>
+        <ion-badge [color]="getColorEstado(alquiler.estado)">
+          {{ getTextoEstado(alquiler.estado) }}
+        </ion-badge>
+      </ion-note>
+    </ion-item>
+
+    <!-- Sin resultados -->
+    <ion-item *ngIf="alquileresFiltrados.length === 0 && !loading">
+      <ion-label class="ion-text-center">
+        <p *ngIf="searchTerm || filtroEstado !== 'todos'">No se encontraron alquileres</p>
+        <p *ngIf="!searchTerm && filtroEstado === 'todos'">No hay alquileres registrados</p>
+        <ion-button fill="clear" routerLink="/alquileres/nuevo">
+          Crear Primer Alquiler
+        </ion-button>
+      </ion-label>
+    </ion-item>
+  </ion-list>
+</ion-content>

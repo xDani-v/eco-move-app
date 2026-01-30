@@ -1,0 +1,72 @@
+<!-- src/app/pages/clientes/clientes.page.html -->
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/home"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Clientes</ion-title>
+    <ion-buttons slot="end">
+      <ion-button routerLink="/clientes/nuevo">
+        <ion-icon slot="icon-only" name="person-add"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+
+  <ion-toolbar>
+    <ion-searchbar placeholder="Buscar cliente..." (ionInput)="filtrarClientes($event)" debounce="300"></ion-searchbar>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="doRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading-center">
+    <ion-spinner name="crescent"></ion-spinner>
+    <p>Cargando clientes...</p>
+  </div>
+
+  <!-- Lista de Clientes -->
+  <ion-list lines="full" *ngIf="!loading">
+    <ion-item-sliding *ngFor="let cliente of clientesFiltrados">
+      <ion-item button [routerLink]="['/clientes/editar', cliente.id]">
+        <ion-avatar slot="start">
+          <img src="assets/avatar-placeholder.png" alt="Avatar">
+        </ion-avatar>
+        <ion-label>
+          <h2>{{ cliente.nombre }} {{ cliente.apellido }}</h2>
+          <p>DNI: {{ cliente.dni }} • Tel: {{ cliente.telefono }}</p>
+          <p>{{ cliente.email }}</p>
+          <ion-badge *ngIf="cliente.es_frecuente" color="warning">
+            ⭐ Cliente Frecuente
+          </ion-badge>
+          <ion-badge *ngIf="!cliente.es_frecuente" color="medium">
+            Cliente Regular
+          </ion-badge>
+        </ion-label>
+        <ion-note slot="end">
+          {{ cliente.edad }} años
+        </ion-note>
+      </ion-item>
+
+      <ion-item-options side="end">
+        <ion-item-option color="danger" (click)="eliminarCliente(cliente)">
+          <ion-icon slot="icon-only" name="trash"></ion-icon>
+        </ion-item-option>
+      </ion-item-options>
+    </ion-item-sliding>
+
+    <!-- Sin resultados -->
+    <ion-item *ngIf="clientesFiltrados.length === 0 && !loading">
+      <ion-label class="ion-text-center">
+        <p *ngIf="searchTerm">No se encontraron clientes con "{{ searchTerm }}"</p>
+        <p *ngIf="!searchTerm">No hay clientes registrados</p>
+      </ion-label>
+    </ion-item>
+    <ion-button fill="clear" routerLink="/clientes/nuevo">
+      Agregar Cliente
+    </ion-button>
+  </ion-list>
+</ion-content>
